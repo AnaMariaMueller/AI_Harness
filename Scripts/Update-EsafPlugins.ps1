@@ -22,6 +22,9 @@
          rules     -> ~/.claude/rules/esaf-<rule>.md      (copy of the rule body, applyTo -> paths)
        Every generated file carries the marker 'esaf-claude-wrapper'. Files without it are never
        touched; generated files whose source has disappeared are removed.
+       An agent wrapper gets a 'model' line from the tables $ModelByRole and $ModelByAgent below
+       (the role is the last word of the agent name), so that a delegated task does not run on the
+       session's model when a smaller one does it reliably. 'inherit' writes no line.
 
 .PARAMETER MarketplaceClone
     The VS Code clone of the marketplace repository.
@@ -41,6 +44,9 @@
 .PARAMETER SkipWrappers
     Do not regenerate the Claude Code wrappers.
 
+.PARAMETER InheritModels
+    Write no 'model' line: every agent runs on the model of the session that starts it.
+
 .EXAMPLE
     pwsh -File Scripts/Update-EsafPlugins.ps1
 .EXAMPLE
@@ -53,8 +59,30 @@ param(
     [string]$Branch = 'master',
     [switch]$SkipPull,
     [switch]$SkipCopilot,
-    [switch]$SkipWrappers
+    [switch]$SkipWrappers,
+    [switch]$InheritModels
 )
+
+# Model of each agent wrapper, following the delegation rule of the toolkit: the least capable model
+# that completes the task reliably. Values: 'inherit' (the session's model), 'sonnet', 'haiku', 'opus'.
+# The role is the last word of the agent name; an agent listed in $ModelByAgent overrides its role,
+# and a role that is not listed inherits.
+$ModelByRole = @{
+    reviewer   = 'inherit'   # review stays with the most capable model
+    scaffolder = 'inherit'   # structural design
+    analyst    = 'sonnet'    # scripted, read-only inventories and analyses
+    operator   = 'sonnet'    # documented procedures against external systems, dry run first
+    author     = 'sonnet'    # writing from a specification or an approved plan
+    expert     = 'sonnet'    # answers grounded in a knowledge base
+    guide      = 'sonnet'
+}
+$ModelByAgent = @{
+    'dev-flow-operator'             = 'inherit'   # coordinates the workflow in the top-level session
+    'change-analyst'                = 'inherit'   # drafts the implementation plan: design
+    'change-author'                 = 'inherit'   # implements code and fixes review findings
+    'product-risk-analyst'          = 'inherit'   # risk judgment
+    'test-project-firmware-analyst' = 'inherit'   # discovers the scope and extracts the whole domain model
+}
 
 $ErrorActionPreference = 'Stop'
 $Failures = [System.Collections.Generic.List[string]]::new()
@@ -200,6 +228,7 @@ function Convert-Tools([string]$Value) {
 
 $Expected = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $Written = 0
+$modelCount = @{}
 
 function Write-Wrapper([string]$Path, [string]$Content) {
     $Content = ($Content -replace "`r`n", "`n").TrimEnd("`n") + "`n"
@@ -270,6 +299,9 @@ $Mapping
         $name = $agent.Name -replace '\.agent\.md$', ''
         $tools = Convert-Tools $fm.Meta.tools
         $toolsLine = if ($tools) { "`ntools: $tools" } else { '' }
+        $model = $ModelByAgent[$name] ?? $ModelByRole[($name -split '-')[-1]] ?? 'inherit'
+        if (-not $InheritModels -and $model -ne 'inherit') { $toolsLine += "`nmodel: $model" }
+        $modelCount[$InheritModels ? 'inherit' : $model] = 1 + ($modelCount[$InheritModels ? 'inherit' : $model] ?? 0)
         $src = ConvertTo-Fwd $agent.FullName
         Write-Wrapper (Join-Path $Dirs.agents "$name.md") @"
 ---
@@ -353,6 +385,7 @@ foreach ($f in $candidates) {
     }
 }
 Write-Host "done  $($Expected.Count) wrappers expected, $Written written, $removed removed"
+Write-Host "      agent models: $(($modelCount.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Value) $($_.Name)" }) -join ', ')"
 
 if ($Failures.Count) {
     Write-Host "== $($Failures.Count) problem(s):"
