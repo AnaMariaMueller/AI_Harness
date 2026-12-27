@@ -13,9 +13,6 @@ wrappers.
 - MARKETPLACE_URL: https://dev.azure.com/trumagroup/TrumaAutomationFramework/_git/ESAF_AI_Toolkit
 - MARKETPLACE_CLONE: `~/.vscode/agent-plugins/dev.azure.com/trumagroup/TrumaAutomationFramework/_git/ESAF_AI_Toolkit`
   (the clone of the marketplace repository that VS Code's Extensions view keeps per user)
-- TEMP_ROOT: `C:\Temp\copilot\ai-comparison` (the only place for temporary files of an assistant
-  session, and the value of `CLAUDE_CODE_TMPDIR`; named in `HARNESS/Rules/harness-temp-files.md`,
-  change both together)
 
 ## Working rules for this prompt
 - Create and change files only with the file tools, as UTF-8 without BOM with LF line endings;
@@ -38,15 +35,9 @@ Merge these keys (create the file if missing):
 ```json
 {
   "showThinkingSummaries": true,
-  "attribution": { "commit": "", "pr": "", "sessionUrl": false },
-  "env": { "CLAUDE_CODE_TMPDIR": "<TEMP_ROOT>" }
+  "attribution": { "commit": "", "pr": "", "sessionUrl": false }
 }
 ```
-`CLAUDE_CODE_TMPDIR` moves the tool's own temp files (session scratch folders, pasted images) from
-`%LOCALAPPDATA%\Temp` to TEMP_ROOT. It is read only from user or managed settings or the
-environment, not from project settings. On Windows the tool always adds a `claude\` subfolder
-below it; `harness-temp-files.md` allows that one folder. Restart VS Code and running sessions
-afterwards.
 
 ## Step 3. Commit and shell hooks at user level
 The hooks apply to every repository and workspace of this user.
@@ -82,18 +73,6 @@ The hooks apply to every repository and workspace of this user.
   `.claude/settings.json`). Find them in the repositories and workspaces the user names, report
   them as duplicates and **ask** before removing the entry and the local script.
 
-## Step 3a. User-level rules
-Rules of the harness itself that hold in every session of this user, next to the plugin rules.
-- Copy every `HARNESS/Rules/*.md` to `~/.claude/rules/` under the same name (overwrite when
-  different; LF). Their names start with `harness-`; the update script of Step 4 owns only
-  `esaf-*.md` and never touches them.
-- `harness-temp-files.md`: temporary files only under TEMP_ROOT, one subfolder per task, no folder
-  or file name containing `claude` except the tool's own `claude\` subfolder (Step 2). Create
-  TEMP_ROOT when missing (`New-Item -ItemType Directory`); never delete or change what is already
-  in it.
-- A `harness-*.md` in `~/.claude/rules/` without a source in `HARNESS/Rules/` is reported, not
-  deleted.
-
 ## Step 4. ESAF AI Toolkit plugins
 - MARKETPLACE_CLONE must exist. If it does not, report "needs attention" with these instructions and
   continue with Step 5:
@@ -119,9 +98,7 @@ Rules of the harness itself that hold in every session of this user, next to the
 ## Step 6. Report
 Print one table with a row per step: `step | status (already ok / applied / needs attention) | details`.
 List every file created or changed. End with these checks: both hook scripts exist and
-`test -x` succeeds; every `HARNESS/Rules/*.md` exists in `~/.claude/rules/` with the same content and
-TEMP_ROOT exists; `~/.claude/settings.json` is valid JSON, sets `env.CLAUDE_CODE_TMPDIR` to
-TEMP_ROOT and lists both hooks exactly once;
+`test -x` succeeds; `~/.claude/settings.json` is valid JSON and lists both hooks exactly once;
 the four paths of Step 1 are ignored; the update script exited with 0; every file this run created
 or changed has no CR (`tr -cd '\r' < <file> | wc -c` prints `0`; `grep -c $'\r'` is unreliable in
 Git Bash) and no BOM (`head -c 3 <file> | od -An -c` does not show `357 273 277`).

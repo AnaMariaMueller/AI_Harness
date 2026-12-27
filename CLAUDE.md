@@ -9,10 +9,9 @@ repositories and to the ESAF AI Toolkit plugins. There is no application code an
 
 | File | What it does | When it runs |
 |---|---|---|
-| `Prompts/setup-machine.md` | One-time machine setup: global git excludes (`.claude/`, `CLAUDE.md`, `CLAUDE.local.md`, `init-harness.md`), user settings (thinking summaries, no attribution, `CLAUDE_CODE_TMPDIR`), the user-level hooks from `Hooks/`, the user-level rules from `Rules/`, the ESAF plugins via the update script, connectors and MCP per repository or workspace (asked) | Once per machine, and again when `Hooks/` or `Rules/` changes |
+| `Prompts/setup-machine.md` | One-time machine setup: global git excludes (`.claude/`, `CLAUDE.md`, `CLAUDE.local.md`, `init-harness.md`), user settings (thinking summaries, no attribution), the user-level hooks from `Hooks/`, the ESAF plugins via the update script, connectors and MCP per repository or workspace (asked) | Once per machine, and again when `Hooks/` changes |
 | `Prompts/init-harness.md` | Wraps one repository's own `.github/` customizations (agents, chatmodes, instructions, prompts, `copilot-instructions.md`) as Claude Code agents, rules and skills, lists them in `CLAUDE.md` and in the `harness-customizations` block of `AGENTS.md`, and sets the memory folder declared in "Project memory facts" | In a repository, whenever its `.github/` customizations change |
 | `Scripts/Update-EsafPlugins.ps1` | Fast-forwards the VS Code marketplace clone of the ESAF AI Toolkit, runs `copilot plugin install`/`update` for every marketplace plugin, regenerates the user-level wrappers (`~/.claude/agents`, `rules/esaf-*.md`, `skills`, `commands`); an agent wrapper gets its `model` from the tables `$ModelByRole` and `$ModelByAgent` at the top of the script (`-InheritModels` writes none) | After every toolkit publish (a PR completed into its `master`); never scheduled |
-| `Rules/harness-*.md` | Source of the user-level rules of the harness itself, today `harness-temp-files.md`: temporary files only under `C:\Temp\copilot\ai-comparison` (also the value of `CLAUDE_CODE_TMPDIR`), one subfolder per task, no folder or file name containing `claude` except the tool's own `claude\` subfolder there | Copied to `~/.claude/rules/` by `setup-machine.md` Step 3a |
 | `Hooks/no-ai-attribution.sh`, `Hooks/shell-rules.sh`, `Hooks/no-ai-attribution.allow` | Source of the user-level `PreToolUse` hooks: commit guard (message, trailers, staged additions; workspace-aware; allowlist by origin URL) and shell-rule guard (heredocs, redirection, `tee`, `sed -i`, PowerShell file writers, `core.autocrlf`/`core.eol`) | Copied to `~/.claude/hooks/` by `setup-machine.md` |
 
 Two placement modes for repository wrappers (`init-harness.md` Step 0):
@@ -26,8 +25,7 @@ Two placement modes for repository wrappers (`init-harness.md` Step 0):
 
 Rules that hold in every repository (no AI attribution, delegation, screenshots, shell commands,
 `.gitattributes`, project memory) are not written by the harness: they are always-on rules of the
-`esaf-core` and `dev-flow` plugins. The one exception is what belongs to this machine and user, not
-to any project: the temporary-files rule in `Rules/`, which names a local folder.
+`esaf-core` and `dev-flow` plugins.
 
 ## Project memory
 
