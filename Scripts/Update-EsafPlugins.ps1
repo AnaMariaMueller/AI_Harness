@@ -249,13 +249,11 @@ function Write-Wrapper([string]$Path, [string]$Content) {
 }
 
 $Mapping = @'
-How this maps to Claude Code: the plugin was written for GitHub Copilot. Its skills are Claude
-skills of the same name, its agents are Claude subagents of the same name, its commands are slash
-commands of the same name, and its rules are loaded from ~/.claude/rules (files `esaf-<rule>.md`).
-Copilot tool names map to Claude Code tools: search/codebase/usages -> Read, Grep, Glob;
-edit -> Edit, Write; runCommands -> Bash or PowerShell; fetch -> WebFetch; agent -> Agent.
-"Select an agent as the top-level agent" means: read that agent's file and act as it in this
-session. Paths relative to the source file resolve against the folder of that file.
+Written for GitHub Copilot: its skills, agents and commands are the Claude skills, subagents and
+slash commands of the same name; its rules are in ~/.claude/rules (`esaf-<rule>.md`). Copilot tools:
+search/codebase/usages -> Read, Grep, Glob; edit -> Edit, Write; runCommands -> Bash or PowerShell;
+fetch -> WebFetch; agent -> Agent. "Select an agent as the top-level agent" means: read that
+agent's file and act as it in this session. Relative paths resolve against the source file's folder.
 '@
 
 foreach ($p in $Plugins) {
@@ -287,7 +285,8 @@ description: $(Format-Yaml $fm.Meta.description)
 # $name (ESAF plugin $plugin)
 
 Before doing anything else, read ``$src`` in full and follow it as the instructions of this skill.
-Its ``references/``, ``scripts/`` and other relative paths resolve against ``$dir``.
+Its relative paths resolve against ``$dir``. Read a file under ``references/`` only when the skill
+sends you there, by search where it says so.
 
 $Mapping
 "@
@@ -316,8 +315,7 @@ You are the ``$name`` agent of the ESAF plugin ``$plugin``. Before anything else
 to read. Plugin folder: ``$(ConvertTo-Fwd $pluginDir)``.
 
 $Mapping
-A subagent cannot start further subagents: where the instructions delegate to another agent and no
-Agent tool is available, apply that agent's instructions inline or hand the step back to the caller.
+Without an Agent tool, apply a delegated agent's instructions inline or hand the step back to the caller.
 "@
     }
 
