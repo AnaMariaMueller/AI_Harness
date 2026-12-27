@@ -19,7 +19,8 @@
          skills    -> ~/.claude/skills/<skill>/SKILL.md   (pointer to the plugin's SKILL.md)
          agents    -> ~/.claude/agents/<agent>.md         (subagent, pointer to the agent file)
          commands  -> ~/.claude/commands/<command>.md     (slash command, pointer to the command)
-         rules     -> ~/.claude/rules/esaf-<rule>.md      (copy of the rule body, applyTo -> paths)
+         rules     -> ~/.claude/rules/esaf-<rule>.md      (copy of the rule body of <rule>.mdc or
+                      <rule>.instructions.md, applyTo -> paths)
        Every generated file carries the marker 'esaf-claude-wrapper'. Files without it are never
        touched; generated files whose source has disappeared are removed.
        An agent wrapper gets a 'model' line from the tables $ModelByRole and $ModelByAgent below
@@ -346,9 +347,9 @@ $Mapping
     }
 
     # Rules (body copied: they must be in context)
-    foreach ($rule in Get-ChildItem -Path (Join-Path $cg 'rules/*.instructions.md') -ErrorAction SilentlyContinue) {
+    foreach ($rule in Get-ChildItem -Path (Join-Path $cg 'rules/*') -Include '*.instructions.md', '*.mdc' -ErrorAction SilentlyContinue) {
         $fm = Read-Frontmatter $rule.FullName
-        $name = $rule.Name -replace '\.instructions\.md$', ''
+        $name = $rule.Name -replace '(\.instructions\.md|\.mdc)$', ''
         $paths = @(($fm.Meta.applyTo ?? '**') -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         $pathsBlock = if ($paths.Count -eq 0 -or $paths -contains '**') { '' } else {
             "`npaths:`n" + (($paths | ForEach-Object { "  - $(Format-Yaml $_)" }) -join "`n")
