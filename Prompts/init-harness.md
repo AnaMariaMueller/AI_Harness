@@ -53,7 +53,7 @@ run (overwrite, normalize to LF).
 |---|---|---|
 | `.github/instructions/<n>.instructions.md` | `rules/<n>.md` (workspace: `rules/<NAME>-<n>.md`) | `applyTo` -> `paths` (same globs as a YAML list; `**` when absent; workspace: every glob prefixed with `<NAME>/`); body copied |
 | `.github/copilot-instructions.md` | repository mode: none, imported by `CLAUDE.md` (Step 2); workspace: `rules/<NAME>-copilot-instructions.md` | workspace: `paths: ["<NAME>/**"]`, `description: Repository instructions of <NAME>`; body copied |
-| `.github/agents/<n>.agent.md`, `.github/chatmodes/<n>.chatmode.md` | `agents/<n>.md` | `name` copied (file stem when absent); `description` copied; `model` omitted; `tools` omitted unless the source lists only read-only tools (`read`, `search`, `web`, `skill`, or the older names `codebase`, `fetch`, `usages`), then `tools: Read, Grep, Glob, WebFetch`; body copied |
+| `.github/agents/<n>.agent.md`, `.github/chatmodes/<n>.chatmode.md` | `agents/<n>.md` | `name` copied (file stem when absent); `description` copied; `model` omitted; `tools` omitted unless the source lists only read-only tools (`read`, `search`, `web`, `skill`, or the older names `codebase`, `fetch`, `usages`), then `tools: Read, Grep, Glob, WebFetch`, plus `Skill` when the source lists `skill`; body copied |
 | `.github/prompts/<n>.prompt.md` | `skills/<n>/SKILL.md` | `name: <n>`, `description` copied (or the first body line), `disable-model-invocation: true`; body copied, `${input:...}` placeholders replaced with `$ARGUMENTS` |
 
 Copilot tool names in the body (`#codebase`, `#fetch`, ...) stay as they are.

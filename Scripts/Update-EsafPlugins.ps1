@@ -206,10 +206,11 @@ function Read-Frontmatter([string]$Path) {
 function Format-Yaml([string]$Value) { "'" + ($Value -replace "'", "''") + "'" }
 
 # Copilot tool names -> Claude Code tool names (an agent's tool list restricts the subagent).
-# Skill is added to every agent below. The second group holds the names used before toolkit 1.42.1.
+# Every agent gets Read and Skill. The second group holds the names used before toolkit 1.42.1.
 $ToolMap = @{
     read          = 'Read'
     search        = 'Read', 'Grep', 'Glob'
+    skill         = 'Skill'
     execute       = 'Bash', 'PowerShell'
     edit          = 'Edit', 'Write'
     web           = 'WebFetch'
@@ -225,6 +226,7 @@ $ToolMap = @{
 function Convert-Tools([string]$Value) {
     if (-not $Value) { return $null }
     $names = [regex]::Matches($Value, '[A-Za-z]+') | ForEach-Object { $_.Value }
+    foreach ($n in $names) { if (-not $ToolMap.ContainsKey($n)) { Write-Warning "Agent tool '$n' is not in `$ToolMap: the wrapper is written without it." } }
     $out = [System.Collections.Generic.List[string]]::new()
     foreach ($n in @('Read', 'Skill') + ($names | ForEach-Object { $ToolMap[$_] })) {
         if ($n -and -not $out.Contains($n)) { $out.Add($n) }
