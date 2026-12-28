@@ -206,16 +206,21 @@ function Read-Frontmatter([string]$Path) {
 function Format-Yaml([string]$Value) { "'" + ($Value -replace "'", "''") + "'" }
 
 # Copilot tool names -> Claude Code tool names (an agent's tool list restricts the subagent).
+# Skill is added to every agent below. The second group holds the names used before toolkit 1.42.1.
 $ToolMap = @{
+    read          = 'Read'
     search        = 'Read', 'Grep', 'Glob'
+    execute       = 'Bash', 'PowerShell'
+    edit          = 'Edit', 'Write'
+    web           = 'WebFetch'
+    agent         = 'Agent'
+
     codebase      = 'Read', 'Grep', 'Glob'
     usages        = 'Grep', 'Glob'
     findTestFiles = 'Glob', 'Grep'
     problems      = 'Read'
-    edit          = 'Edit', 'Write'
     runCommands   = 'Bash', 'PowerShell'
     fetch         = 'WebFetch'
-    agent         = 'Agent'
 }
 function Convert-Tools([string]$Value) {
     if (-not $Value) { return $null }
@@ -252,8 +257,8 @@ function Write-Wrapper([string]$Path, [string]$Content) {
 $Mapping = @'
 Written for GitHub Copilot: its skills, agents and commands are the Claude skills, subagents and
 slash commands of the same name; its rules are in ~/.claude/rules (`esaf-<rule>.md`). Copilot tools:
-search/codebase/usages -> Read, Grep, Glob; edit -> Edit, Write; runCommands -> Bash or PowerShell;
-fetch -> WebFetch; agent -> Agent. "Select an agent as the top-level agent" means: read that
+read/search -> Read, Grep, Glob; execute -> Bash or PowerShell; edit -> Edit, Write;
+web -> WebFetch; skill -> Skill; agent -> Agent. "Select an agent as the top-level agent" means: read that
 agent's file and act as it in this session. Relative paths resolve against the source file's folder.
 '@
 
