@@ -223,10 +223,10 @@ $ToolMap = @{
     runCommands   = 'Bash', 'PowerShell'
     fetch         = 'WebFetch'
 }
-function Convert-Tools([string]$Value) {
+function Convert-Tools([string]$Value, [string]$Agent) {
     if (-not $Value) { return $null }
     $names = [regex]::Matches($Value, '[A-Za-z]+') | ForEach-Object { $_.Value }
-    foreach ($n in $names) { if (-not $ToolMap.ContainsKey($n)) { Write-Warning "Agent tool '$n' is not in `$ToolMap: the wrapper is written without it." } }
+    foreach ($n in $names) { if (-not $ToolMap.ContainsKey($n)) { Write-Warning "Agent ${Agent}: tool '$n' is not in `$ToolMap, the wrapper is written without it." } }
     $out = [System.Collections.Generic.List[string]]::new()
     foreach ($n in @('Read', 'Skill') + ($names | ForEach-Object { $ToolMap[$_] })) {
         if ($n -and -not $out.Contains($n)) { $out.Add($n) }
@@ -304,7 +304,7 @@ $Mapping
     foreach ($agent in Get-ChildItem -Path (Join-Path $cg 'agents/*.agent.md') -ErrorAction SilentlyContinue) {
         $fm = Read-Frontmatter $agent.FullName
         $name = $agent.Name -replace '\.agent\.md$', ''
-        $tools = Convert-Tools $fm.Meta.tools
+        $tools = Convert-Tools $fm.Meta.tools $name
         $toolsLine = if ($tools) { "`ntools: $tools" } else { '' }
         $model = $ModelByAgent[$name] ?? $ModelByRole[($name -split '-')[-1]] ?? 'inherit'
         if (-not $InheritModels -and $model -ne 'inherit') { $toolsLine += "`nmodel: $model" }
